@@ -1,0 +1,33 @@
+# Render Blueprint — one-click deploy for backend + DB
+# https://render.com/docs/blueprint-spec
+
+services:
+  - type: web
+    name: pastrypoint-backend
+    runtime: docker
+    dockerContext: ./backend
+    dockerfilePath: ./backend/Dockerfile
+    plan: free
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: render
+      - key: SPRING_DATASOURCE_URL
+        fromDatabase:
+          name: pastrypoint-db
+          property: connectionString
+      - key: SPRING_DATASOURCE_USERNAME
+        fromDatabase:
+          name: pastrypoint-db
+          property: user
+      - key: SPRING_DATASOURCE_PASSWORD
+        fromDatabase:
+          name: pastrypoint-db
+          property: password
+      - key: FRONTEND_URL
+        sync: false  # set this manually after frontend deploys
+
+databases:
+  - name: pastrypoint-db
+    plan: free
+    databaseName: pastrypoint
+    user: pastry

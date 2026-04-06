@@ -1,0 +1,1 @@
+package com.pastrypoint.order.entity; public enum OrderType { DELIVERY, PICKUP, DINE_IN }

@@ -1,0 +1,15 @@
+#!/bin/sh
+# Maven Wrapper Script
+set -e
+MAVEN_WRAPPER_PROPERTIES="$(dirname "$0")/.mvn/wrapper/maven-wrapper.properties"
+DISTRIBUTION_URL=$(grep distributionUrl "$MAVEN_WRAPPER_PROPERTIES" | sed 's/distributionUrl=//')
+MAVEN_HOME="$HOME/.m2/wrapper/dists/apache-maven-3.9.9"
+if [ ! -d "$MAVEN_HOME" ]; then
+  mkdir -p "$HOME/.m2/wrapper/dists"
+  TMP=$(mktemp -d)
+  curl -sL "$DISTRIBUTION_URL" -o "$TMP/maven.zip"
+  unzip -q "$TMP/maven.zip" -d "$HOME/.m2/wrapper/dists"
+  rm -rf "$TMP"
+  mv "$HOME/.m2/wrapper/dists/apache-maven-3.9.9"* "$MAVEN_HOME" 2>/dev/null || true
+fi
+exec "$MAVEN_HOME/bin/mvn" "$@"

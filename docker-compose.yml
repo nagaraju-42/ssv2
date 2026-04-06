@@ -1,0 +1,72 @@
+version: "3.9"
+
+services:
+  # ── PostgreSQL ──────────────────────────────────────────────────
+  db:
+    image: postgres:16-alpine
+    container_name: pastrypoint-db
+    environment:
+      POSTGRES_DB: pastrypoint
+      POSTGRES_USER: pastry
+      POSTGRES_PASSWORD: pastry123
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pastry -d pastrypoint"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  # ── Spring Boot backend ─────────────────────────────────────────
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: pastrypoint-backend
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      SPRING_PROFILES_ACTIVE: render
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db:5432/pastrypoint
+      SPRING_DATASOURCE_USERNAME: pastry
+      SPRING_DATASOURCE_PASSWORD: pastry123
+      FRONTEND_URL: http://localhost:3000
+      PORT: 8080
+    ports:
+      - "8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/api/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  # ── React frontend ──────────────────────────────────────────────
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: http://localhost:8080/api
+    container_name: pastrypoint-frontend
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "3000:80"
+
+  # ── Adminer (DB GUI — handy for local debugging) ────────────────
+  adminer:
+    image: adminer:latest
+    container_name: pastrypoint-adminer
+    depends_on:
+      - db
+    ports:
+      - "8081:8080"
+    profiles:
+      - debug
+
+volumes:
+  pgdata:
